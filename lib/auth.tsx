@@ -1,12 +1,13 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { AuthUser, UserRole } from '../types';
+import api from './api';
 
 interface AuthContextType {
     user: AuthUser | null;
     isAuthenticated: boolean;
     isLoading: boolean;
     login: (token: string, user: AuthUser) => void;
-    logout: () => void;
+    logout: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -42,10 +43,18 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         setUser(userData);
     };
 
-    const logout = () => {
-        localStorage.removeItem(ACCESS_TOKEN_KEY);
-        localStorage.removeItem(AUTH_USER_KEY);
-        setUser(null);
+    const logout = async () => {
+        try {
+            // Call backend logout endpoint
+            await api.post('/auth/logout');
+        } catch (error) {
+            console.error('Logout API failed:', error);
+        } finally {
+            // Clear local storage
+            localStorage.removeItem(ACCESS_TOKEN_KEY);
+            localStorage.removeItem(AUTH_USER_KEY);
+            setUser(null);
+        }
     };
 
     return (

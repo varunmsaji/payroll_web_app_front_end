@@ -19,7 +19,12 @@ export type ViewState =
   'payroll-policy' |
   'attendance-policy' |
   'workflows' |
-  'attendance-reconciliation';
+  'attendance-reconciliation' |
+  // Employee-specific views
+  'my-attendance' |
+  'my-payslips' |
+  'my-leaves' |
+  'profile';
 
 
 export interface Employee {

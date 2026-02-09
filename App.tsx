@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Sidebar } from './components/Sidebar';
 import { TopBar } from './components/TopBar';
 import { Dashboard } from './components/views/Dashboard';
@@ -14,11 +14,24 @@ import { Login } from './components/views/Login';
 import { ViewState } from './types';
 import { Icon } from './components/Icon';
 import { useAuth } from './lib/auth';
+import { usePermissions } from './lib/permissions';
+
+// Employee views
+import { EmployeeDashboard, MyAttendanceView, MyPayslipsView, MyLeavesView, Profile } from './components/views/employee';
 
 const App: React.FC = () => {
-  const { isAuthenticated, isLoading } = useAuth();
-  const [currentView, setCurrentView] = useState<ViewState>('dashboard');
+  const { isAuthenticated, isLoading, user } = useAuth();
+  const permissions = usePermissions();
+
+  // Set default view based on role
+  const getDefaultView = (): ViewState => 'dashboard';
+  const [currentView, setCurrentView] = useState<ViewState>(getDefaultView());
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+
+  // Reset to default view when role changes
+  useEffect(() => {
+    setCurrentView(getDefaultView());
+  }, [user?.role]);
 
   // Show loading state while auth is being restored
   if (isLoading) {
@@ -38,6 +51,25 @@ const App: React.FC = () => {
   }
 
   const renderView = () => {
+    // Employee-specific views
+    if (permissions.isEmployee) {
+      switch (currentView) {
+        case 'dashboard':
+          return <EmployeeDashboard />;
+        case 'my-attendance':
+          return <MyAttendanceView />;
+        case 'my-payslips':
+          return <MyPayslipsView />;
+        case 'my-leaves':
+          return <MyLeavesView />;
+        case 'profile':
+          return <Profile />;
+        default:
+          return <EmployeeDashboard />;
+      }
+    }
+
+    // Admin/HR views
     switch (currentView) {
       case 'dashboard':
         return <Dashboard />;
@@ -71,6 +103,19 @@ const App: React.FC = () => {
   };
 
   const getTitle = () => {
+    // Employee-specific titles
+    if (permissions.isEmployee) {
+      switch (currentView) {
+        case 'dashboard': return 'My Dashboard';
+        case 'my-attendance': return 'My Attendance';
+        case 'my-payslips': return 'My Payslips';
+        case 'my-leaves': return 'My Leaves';
+        case 'profile': return 'Profile & Settings';
+        default: return 'PayrollPro';
+      }
+    }
+
+    // Admin/HR titles
     switch (currentView) {
       case 'dashboard': return 'Dashboard';
       case 'employees': return 'Employee Management';
